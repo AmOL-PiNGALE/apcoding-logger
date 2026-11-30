@@ -1,0 +1,35 @@
+# Gradle files
+.gradle
+build/
+**/build/
+.artifacts/
+temp/
+
+# Intellij
+*.iml
+/.idea
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+
+# Generated files
+bin/
+gen/
+out/
+
+# Android Studio Capture folder
+/captures
+
+# External native build folder
+.externalNativeBuild
+.cxx
+
+# Version Control
+vcs.xml
+
+# Local configuration file (sdk path, etc)
+local.properties

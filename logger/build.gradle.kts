@@ -1,10 +1,3 @@
-/*
- * Created by AmOL-PiNGALE on 29/11/26, 8:47 pm
- *
- * Copyright (c) 2026 APCoding
- * All rights reserved.
- */
-
 plugins {
     alias(libs.plugins.android.library)
     `maven-publish`
@@ -20,6 +13,10 @@ android {
         minSdk = 29
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 
     buildTypes {

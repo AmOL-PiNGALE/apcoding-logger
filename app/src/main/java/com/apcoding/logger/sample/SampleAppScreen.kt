@@ -1,12 +1,13 @@
 /*
  * Created by AmOL-PiNGALE on 01/12/26, 8:28 pm
  *
- * Copyright (c) 2026 APCoding 
+ * Copyright (c) 2026 APCoding
  * All rights reserved.
  */
 
 package com.apcoding.logger.sample
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,27 +34,37 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PauseCircle
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,323 +72,388 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apcoding.logger.api.LogFormat
 import com.apcoding.logger.api.LogLevel
-import com.apcoding.logger.sample.ui.theme.DebugGreen
-import com.apcoding.logger.sample.ui.theme.ErrorRed
-import com.apcoding.logger.sample.ui.theme.HeaderPurple
-import com.apcoding.logger.sample.ui.theme.InfoDarkGreen
-import com.apcoding.logger.sample.ui.theme.StatusActiveBg
-import com.apcoding.logger.sample.ui.theme.StatusActiveGreen
-import com.apcoding.logger.sample.ui.theme.VerboseBlue
-import com.apcoding.logger.sample.ui.theme.WarnOrange
-import com.apcoding.logger.sample.ui.theme.WtfPurple
+import com.apcoding.logger.sample.ui.components.IconBadge
+import com.apcoding.logger.sample.ui.components.SampleScreenBackground
+import com.apcoding.logger.sample.ui.components.SampleTopAppBar
+import com.apcoding.logger.sample.ui.components.SectionCard
+import com.apcoding.logger.sample.ui.components.SectionHeader
+import com.apcoding.logger.sample.ui.components.SegmentedTogglePill
+import com.apcoding.logger.sample.ui.components.StatusPill
+import com.apcoding.logger.sample.ui.components.TerminalLogLineText
+import com.apcoding.logger.sample.ui.components.levelColor
+import com.apcoding.logger.sample.ui.components.shortCode
+import com.apcoding.logger.sample.model.ConsoleLogItem
+import com.apcoding.logger.sample.model.LogFileInfo
+import com.apcoding.logger.sample.ui.state.MainUiState
+import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
+import com.apcoding.logger.sample.ui.theme.TerminalAccent
+import com.apcoding.logger.sample.ui.theme.TerminalContainer
+import com.apcoding.logger.sample.ui.theme.TerminalMuted
+import com.apcoding.logger.sample.ui.theme.TerminalSurface
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class LogButtonSpec(
+    val level: LogLevel,
+    val symbol: String,
+    val label: String
+)
+
+private val SampleLogButtonSpecs = listOf(
+    LogButtonSpec(LogLevel.VERBOSE, "V", "Verbose"),
+    LogButtonSpec(LogLevel.DEBUG, "D", "Debug"),
+    LogButtonSpec(LogLevel.INFO, "I", "Info"),
+    LogButtonSpec(LogLevel.WARN, "W", "Warn"),
+    LogButtonSpec(LogLevel.ERROR, "E", "Error"),
+    LogButtonSpec(LogLevel.ASSERT, "!", "WTF")
+)
+
 @Composable
 fun SampleAppScreen(
     state: MainUiState,
-    viewModel: MainViewModel,
+    snackbarHostState: SnackbarHostState,
+    onLogSample: (LogLevel) -> Unit,
+    onGenerateAllLogs: () -> Unit,
+    onClearConsole: () -> Unit,
+    onCopyConsole: () -> Unit,
+    onToggleLoggerEnabled: (Boolean) -> Unit,
+    onToggleFileLogging: (Boolean) -> Unit,
+    onSelectLogFormat: (LogFormat) -> Unit,
     onNavigateToViewLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.BugReport,
-                            contentDescription = "App Logo",
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "APCodingLogger",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp
-                                ),
-                                color = Color.White
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    SampleScreenBackground(modifier = modifier) {
+        Scaffold(
+            topBar = {
+                SampleTopAppBar(
+                    titleContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.BugReport,
+                                contentDescription = "APCodingLogger Logo",
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp)
                             )
-                            Text(
-                                text = "Sample Application",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = Color.White.copy(alpha = 0.8f)
-                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "APCodingLogger",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 20.sp
+                                    ),
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Sample Application",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More Options",
+                                    tint = Color.White
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            if (state.isLoggerEnabled) "Pause Logger" else "Resume Logger"
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (state.isLoggerEnabled) {
+                                                Icons.Default.PauseCircle
+                                            } else {
+                                                Icons.Default.PlayArrow
+                                            },
+                                            contentDescription = null
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onToggleLoggerEnabled(!state.isLoggerEnabled)
+                                    }
+                                )
+                            }
                         }
                     }
-                },
-                actions = {
-                    IconButton(onClick = { }) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "More Options",
-                            tint = Color.White
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = HeaderPurple
                 )
-            )
-        },
-        containerColor = Color(0xFFF0F1F6),
-        modifier = modifier
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // 1. Initialized Status Card
-            StatusCard(state = state)
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            containerColor = Color.Transparent
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(paddingValues)
+                    .padding(paddingValues)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                StatusCard(state = state)
 
-            // 2. Test Logging Section
-            TestLoggingCard(
-                viewModel = viewModel
-            )
+                TestLoggingCard(
+                    onLogSample = onLogSample,
+                    onGenerateAllLogs = onGenerateAllLogs
+                )
 
-            // 3. Live Console Terminal Output
-            LiveConsoleCard(
-                state = state,
-                viewModel = viewModel
-            )
+                LiveConsoleCard(
+                    consoleLogs = state.consoleLogs,
+                    onCopyConsole = onCopyConsole,
+                    onClearConsole = onClearConsole
+                )
 
-            // 4. Log Management Section
-            LogManagementCard(
-                onNavigateToViewLogs = onNavigateToViewLogs
-            )
+                LogManagementCard(
+                    logFilesCount = state.logFiles.size,
+                    onNavigateToViewLogs = onNavigateToViewLogs
+                )
 
-            // 5. Configuration Section
-            ConfigurationCard(
-                state = state,
-                viewModel = viewModel
-            )
+                ConfigurationCard(
+                    isFileLoggingEnabled = state.isFileLoggingEnabled,
+                    selectedLogFormat = state.selectedLogFormat,
+                    onToggleFileLogging = onToggleFileLogging,
+                    onSelectLogFormat = onSelectLogFormat
+                )
 
-            // 6. Footer
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "APCodingLogger • Log Smarter 🚀",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = HeaderPurple,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                ),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "APCodingLogger • Log Smarter 🚀",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = APCodingLoggerTheme.colors.brandAccent,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
         }
     }
 }
 
 @Composable
 private fun StatusCard(state: MainUiState) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
+    val colors = APCodingLoggerTheme.colors
+    val isActive = state.isInitialized && state.isLoggerEnabled
+    val titleText = when {
+        !state.isInitialized -> "Not Initialized"
+        state.isLoggerEnabled -> "Initialized"
+        else -> "Paused"
+    }
+    val subtitleText = when {
+        !state.isInitialized -> "Initialize APCodingLogger to start"
+        state.isLoggerEnabled -> "Debug build • Console enabled"
+        else -> "Debug build • Logging paused"
+    }
+    val badgeText = when {
+        !state.isInitialized -> "Inactive"
+        state.isLoggerEnabled -> "Active"
+        else -> "Paused"
+    }
+
+    SectionCard(
+        containerColor = colors.tintedCardSurface,
+        contentPadding = 14.dp,
+        verticalSpacing = 0.dp
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Initialized Status",
-                tint = StatusActiveGreen,
-                modifier = Modifier.size(36.dp)
+                imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.PauseCircle,
+                contentDescription = titleText,
+                tint = if (isActive) colors.statusActiveText else colors.statusPausedText,
+                modifier = Modifier.size(34.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Initialized",
+                    text = titleText,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
-                    )
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Debug build • Console enabled",
-                    style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray, fontSize = 13.sp)
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(StatusActiveBg)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(StatusActiveGreen)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Active",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = StatusActiveGreen,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
-                        )
-                    )
-                }
-            }
+            StatusPill(
+                text = badgeText,
+                textColor = if (isActive) colors.statusActiveText else colors.statusPausedText,
+                backgroundColor = if (isActive) colors.statusActiveBg else colors.statusPausedBg,
+                showDot = true
+            )
         }
     }
 }
 
 @Composable
-private fun TestLoggingCard(viewModel: MainViewModel) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Science,
-                    contentDescription = "Test Logging Header",
-                    tint = HeaderPurple,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Test Logging",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                )
-            }
+private fun TestLoggingCard(
+    onLogSample: (LogLevel) -> Unit,
+    onGenerateAllLogs: () -> Unit
+) {
+    val colors = APCodingLoggerTheme.colors
 
-            // 3 x 2 Grid of Colorful Buttons
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    SectionCard {
+        SectionHeader(
+            icon = Icons.Default.Science,
+            title = "Test Logging"
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SampleLogButtonSpecs.chunked(3).forEach { rowSpecs ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    LogLevelButton(
-                        symbol = "V",
-                        label = "Verbose",
-                        color = VerboseBlue,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logVerbose() }
-                    )
-                    LogLevelButton(
-                        symbol = "D",
-                        label = "Debug",
-                        color = DebugGreen,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logDebug() }
-                    )
-                    LogLevelButton(
-                        symbol = "I",
-                        label = "Info",
-                        color = InfoDarkGreen,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logInfo() }
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    LogLevelButton(
-                        symbol = "W",
-                        label = "Warn",
-                        color = WarnOrange,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logWarn() }
-                    )
-                    LogLevelButton(
-                        symbol = "E",
-                        label = "Error",
-                        color = ErrorRed,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logError() }
-                    )
-                    LogLevelButton(
-                        symbol = "!",
-                        label = "WTF",
-                        color = WtfPurple,
-                        modifier = Modifier.weight(1f),
-                        onClick = { viewModel.logWtf() }
-                    )
-                }
-            }
-
-            // Wide Button: Generate All Sample Logs
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { viewModel.generateAllLogs() }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = "Generate All",
-                        tint = HeaderPurple,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Generate All Sample Logs",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = HeaderPurple,
-                                fontSize = 15.sp
-                            )
-                        )
-                        Text(
-                            text = "Logs for all levels + exception",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
+                    rowSpecs.forEach { spec ->
+                        LogLevelButton(
+                            spec = spec,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onLogSample(spec.level) }
                         )
                     }
                 }
             }
         }
+
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.tintedCardSurface),
+            border = BorderStroke(1.dp, colors.accentBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onGenerateAllLogs)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = "Generate All Sample Logs",
+                    tint = colors.brandAccent,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "Generate All Sample Logs",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Logs for all levels + exception",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun LiveConsoleCard(state: MainUiState, viewModel: MainViewModel) {
+private fun LogLevelButton(
+    spec: LogButtonSpec,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val buttonColor = spec.level.levelColor()
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = buttonColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = spec.symbol,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        color = buttonColor,
+                        fontSize = 14.sp
+                    )
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = spec.label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontSize = 13.sp
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveConsoleCard(
+    consoleLogs: List<ConsoleLogItem>,
+    onCopyConsole: () -> Unit,
+    onClearConsole: () -> Unit
+) {
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(consoleLogs.size) {
+        if (consoleLogs.isNotEmpty()) {
+            listState.animateScrollToItem(consoleLogs.lastIndex)
+        }
+    }
+
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E2E)),
+        colors = CardDefaults.cardColors(containerColor = TerminalContainer),
+        border = BorderStroke(1.dp, Color(0xFF313244)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -392,7 +472,7 @@ private fun LiveConsoleCard(state: MainUiState, viewModel: MainViewModel) {
                     Icon(
                         imageVector = Icons.Default.Terminal,
                         contentDescription = "Console Output",
-                        tint = Color(0xFF89B4FA),
+                        tint = TerminalAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -404,18 +484,50 @@ private fun LiveConsoleCard(state: MainUiState, viewModel: MainViewModel) {
                             fontSize = 15.sp
                         )
                     )
+                    if (consoleLogs.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF313244))
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "${consoleLogs.size}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = TerminalAccent,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp
+                                )
+                            )
+                        }
+                    }
                 }
-                if (state.consoleLogs.isNotEmpty()) {
-                    IconButton(
-                        onClick = { viewModel.clearConsoleLogs() },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Clear Terminal",
-                            tint = Color.Gray,
-                            modifier = Modifier.size(18.dp)
-                        )
+
+                if (consoleLogs.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(
+                            onClick = onCopyConsole,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy Terminal Logs",
+                                tint = TerminalMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onClearConsole,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Clear Terminal",
+                                tint = TerminalMuted,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -423,54 +535,33 @@ private fun LiveConsoleCard(state: MainUiState, viewModel: MainViewModel) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF181825))
-                    .padding(8.dp)
+                    .height(152.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(TerminalSurface)
+                    .padding(10.dp)
             ) {
-                if (state.consoleLogs.isEmpty()) {
+                if (consoleLogs.isEmpty()) {
                     Text(
                         text = "> Terminal ready. Tap log level buttons above to write logs...",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
-                            color = Color.Gray,
+                            color = TerminalMuted,
                             fontSize = 11.sp
                         ),
                         modifier = Modifier.align(Alignment.CenterStart)
                     )
                 } else {
-                    val scrollState = rememberScrollState()
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState),
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        state.consoleLogs.forEach { item ->
-                            val levelColor = when (item.level) {
-                                LogLevel.VERBOSE -> Color(0xFF89B4FA)
-                                LogLevel.DEBUG -> Color(0xFFA6E3A1)
-                                LogLevel.INFO -> Color(0xFF94E2D5)
-                                LogLevel.WARN -> Color(0xFFF9E2AF)
-                                LogLevel.ERROR -> Color(0xFFF38BA8)
-                                LogLevel.ASSERT -> Color(0xFFCBA6F7)
-                            }
-                            val levelChar = when (item.level) {
-                                LogLevel.VERBOSE -> "V"
-                                LogLevel.DEBUG -> "D"
-                                LogLevel.INFO -> "I"
-                                LogLevel.WARN -> "W"
-                                LogLevel.ERROR -> "E"
-                                LogLevel.ASSERT -> "WTF"
-                            }
-                            Text(
-                                text = "[${item.timestamp}] [$levelChar/${item.tag}] ${item.message}",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    color = levelColor,
-                                    fontSize = 11.sp
-                                )
-                            )
+                        items(
+                            items = consoleLogs,
+                            key = { it.id },
+                            contentType = { "console_log" }
+                        ) { item ->
+                            ConsoleLogLine(item = item)
                         }
                     }
                 }
@@ -480,297 +571,208 @@ private fun LiveConsoleCard(state: MainUiState, viewModel: MainViewModel) {
 }
 
 @Composable
-private fun LogLevelButton(
-    symbol: String,
-    label: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
+private fun ConsoleLogLine(item: ConsoleLogItem) {
+    TerminalLogLineText(
+        text = "[${item.timestamp}] [${item.level.shortCode()}/${item.tag}] ${item.message}",
+        level = item.level
+    )
+}
+
+@Composable
+private fun LogManagementCard(
+    logFilesCount: Int,
+    onNavigateToViewLogs: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = color),
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Column(
+    val colors = APCodingLoggerTheme.colors
+
+    SectionCard {
+        SectionHeader(
+            icon = Icons.Default.Folder,
+            title = "Log Management"
+        )
+
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.tintedCardSurface),
+            border = BorderStroke(1.dp, colors.cardBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onNavigateToViewLogs)
         ) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = symbol,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontSize = 15.sp
+                Icon(
+                    imageVector = Icons.Default.Folder,
+                    contentDescription = "View Log Files",
+                    tint = colors.brandAccent,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "View Log Files",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Text(
+                        text = "Browse, share and export logs",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (logFilesCount > 0) {
+                    StatusPill(
+                        text = "$logFilesCount",
+                        textColor = colors.brandAccent,
+                        backgroundColor = colors.iconContainer
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Open Log Files",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontSize = 13.sp
+        }
+    }
+}
+
+@Composable
+private fun ConfigurationCard(
+    isFileLoggingEnabled: Boolean,
+    selectedLogFormat: LogFormat,
+    onToggleFileLogging: (Boolean) -> Unit,
+    onSelectLogFormat: (LogFormat) -> Unit
+) {
+    val colors = APCodingLoggerTheme.colors
+
+    SectionCard(verticalSpacing = 12.dp) {
+        SectionHeader(
+            icon = Icons.Default.Settings,
+            title = "Configuration"
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBadge(
+                icon = Icons.Default.Storage,
+                contentDescription = "File Logging"
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "File Logging",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+                Text(
+                    text = "Save logs locally",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = isFileLoggingEnabled,
+                onCheckedChange = onToggleFileLogging,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = colors.topBarContainer
+                )
+            )
+        }
+
+        HorizontalDivider(color = colors.cardBorder)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBadge(
+                icon = Icons.Default.Palette,
+                contentDescription = "Log Format"
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Log Format",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "TXT / HTML",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            SegmentedTogglePill(
+                options = LogFormat.entries,
+                selectedOption = selectedLogFormat,
+                labelFor = { it.name },
+                onSelect = onSelectLogFormat
             )
         }
     }
 }
 
+@Preview(showBackground = true)
 @Composable
-private fun LogManagementCard(onNavigateToViewLogs: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Folder,
-                    contentDescription = "Log Management",
-                    tint = HeaderPurple,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Log Management",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+private fun SampleAppScreenPreview() {
+    APCodingLoggerTheme {
+        SampleAppScreen(
+            state = MainUiState(
+                consoleLogs = listOf(
+                    ConsoleLogItem(
+                        id = 1L,
+                        timestamp = "21:30:12.104",
+                        level = LogLevel.DEBUG,
+                        tag = "SampleApp",
+                        message = "Debug log triggered: User clicked debug button."
+                    ),
+                    ConsoleLogItem(
+                        id = 2L,
+                        timestamp = "21:30:14.221",
+                        level = LogLevel.ERROR,
+                        tag = "SampleApp",
+                        message = "Error log triggered: Simulated network timeout exception."
+                    )
+                ),
+                logFiles = listOf(
+                    LogFileInfo(
+                        name = "APCodingLogger_01_Dec_2026.txt",
+                        dateText = "Today • 8:30 PM",
+                        sizeText = "248 KB",
+                        format = LogFormat.TXT
                     )
                 )
-            }
-
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E5F5)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToViewLogs() }
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(HeaderPurple),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Folder,
-                            contentDescription = "View Log Files",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "View Log Files",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp
-                            )
-                        )
-                        Text(
-                            text = "Browse, share and export logs",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color.Gray,
-                                fontSize = 12.sp
-                            )
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Chevron Right",
-                        tint = Color.Gray
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ConfigurationCard(state: MainUiState, viewModel: MainViewModel) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Configuration Header",
-                    tint = HeaderPurple,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Configuration",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                )
-            }
-
-            // File Logging Toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFEDE7F6)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Storage,
-                        contentDescription = "File Logging",
-                        tint = HeaderPurple,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "File Logging",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    )
-                    Text(
-                        text = "Save logs locally",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color.Gray,
-                            fontSize = 12.sp
-                        )
-                    )
-                }
-                Switch(
-                    checked = state.isFileLoggingEnabled,
-                    onCheckedChange = { viewModel.toggleFileLogging(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = HeaderPurple
-                    )
-                )
-            }
-
-            // Log Format Segmented Switch
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFEDE7F6)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Palette,
-                        contentDescription = "Log Format",
-                        tint = HeaderPurple,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Log Format",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    )
-                    Text(
-                        text = "TXT / HTML",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color.Gray,
-                            fontSize = 12.sp
-                        )
-                    )
-                }
-
-                // Segmented Toggle Pill (TXT / HTML)
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFFEDE7F6))
-                        .padding(3.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (state.selectedLogFormat == LogFormat.TXT) HeaderPurple else Color.Transparent)
-                            .clickable { viewModel.setLogFormat(LogFormat.TXT) }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "TXT",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (state.selectedLogFormat == LogFormat.TXT) Color.White else HeaderPurple,
-                                fontSize = 12.sp
-                            )
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (state.selectedLogFormat == LogFormat.HTML) HeaderPurple else Color.Transparent)
-                            .clickable { viewModel.setLogFormat(LogFormat.HTML) }
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "HTML",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (state.selectedLogFormat == LogFormat.HTML) Color.White else HeaderPurple,
-                                fontSize = 12.sp
-                            )
-                        )
-                    }
-                }
-            }
-        }
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onLogSample = {},
+            onGenerateAllLogs = {},
+            onClearConsole = {},
+            onCopyConsole = {},
+            onToggleLoggerEnabled = {},
+            onToggleFileLogging = {},
+            onSelectLogFormat = {},
+            onNavigateToViewLogs = {}
+        )
     }
 }

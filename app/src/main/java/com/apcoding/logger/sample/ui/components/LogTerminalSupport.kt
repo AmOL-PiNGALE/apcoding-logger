@@ -36,7 +36,7 @@ private val HtmlRowRegex = Regex(
     """<tr class="lvl-(\w+)"><td class="ts">(.*?)</td><td class="lvl">(.*?)</td><td class="msg">(.*?)</td></tr>"""
 )
 
-private val TxtLevelTokenRegex = Regex("""\[(WTF|V|D|I|W|E)/.+?]""")
+private val TxtLevelTokenRegex = Regex("""\[(VERBOSE|DEBUG|INFO|WARN|ERROR|WTF)]|\[(WTF|V|D|I|W|E)/.+?]""")
 
 data class ParsedLogLine(
     val id: Int,
@@ -131,13 +131,14 @@ fun parseLogContent(content: String, format: LogFormat): List<ParsedLogLine> {
 }
 
 private fun detectTxtLogLevel(line: String): LogLevel? {
-    val token = TxtLevelTokenRegex.find(line)?.groupValues?.getOrNull(1) ?: return null
+    val match = TxtLevelTokenRegex.find(line) ?: return null
+    val token = match.groupValues[1].ifEmpty { match.groupValues[2] }
     return when (token) {
-        "V" -> LogLevel.VERBOSE
-        "D" -> LogLevel.DEBUG
-        "I" -> LogLevel.INFO
-        "W" -> LogLevel.WARN
-        "E" -> LogLevel.ERROR
+        "V", "VERBOSE" -> LogLevel.VERBOSE
+        "D", "DEBUG" -> LogLevel.DEBUG
+        "I", "INFO" -> LogLevel.INFO
+        "W", "WARN" -> LogLevel.WARN
+        "E", "ERROR" -> LogLevel.ERROR
         "WTF" -> LogLevel.ASSERT
         else -> null
     }

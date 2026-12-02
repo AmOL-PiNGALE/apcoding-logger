@@ -10,7 +10,6 @@ package com.apcoding.logger.sample
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.apcoding.logger.api.APCodingLogger
 import com.apcoding.logger.sample.ui.state.SampleUiEvent
 import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
 
@@ -72,8 +72,15 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
                 is SampleUiEvent.ShowMessage -> {
                     snackbarHostState.showSnackbar(event.message)
                 }
-                is SampleUiEvent.ShareFiles -> {
-                    launchShareChooser(context, event)
+                is SampleUiEvent.ShareLogFile -> {
+                    if (!APCodingLogger.shareLogFile(context, event.file)) {
+                        snackbarHostState.showSnackbar("Unable to share ${event.file.name}.")
+                    }
+                }
+                SampleUiEvent.ShareAllLogFiles -> {
+                    if (!APCodingLogger.shareAllLogFiles(context)) {
+                        snackbarHostState.showSnackbar("No log files to share.")
+                    }
                 }
                 is SampleUiEvent.CopyToClipboard -> {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -119,27 +126,4 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
             )
         }
     }
-}
-
-private fun launchShareChooser(
-    context: Context,
-    event: SampleUiEvent.ShareFiles
-) {
-    if (event.uris.isEmpty()) return
-
-    val shareIntent = if (event.uris.size == 1) {
-        Intent(Intent.ACTION_SEND).apply {
-            type = event.mimeType
-            putExtra(Intent.EXTRA_STREAM, event.uris.first())
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    } else {
-        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = event.mimeType
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(event.uris))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    }
-
-    context.startActivity(Intent.createChooser(shareIntent, event.chooserTitle))
 }

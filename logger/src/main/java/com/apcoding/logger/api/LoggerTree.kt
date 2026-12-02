@@ -13,4 +13,6 @@ package com.apcoding.logger.api
 interface LoggerTree {
     fun isLoggable(tag: String?, priority: Int): Boolean
     fun log(priority: Int, tag: String?, message: String, throwable: Throwable?)
+    fun flush() {}
+    fun shutdown() {}
 }

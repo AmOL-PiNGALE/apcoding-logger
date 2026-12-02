@@ -7,10 +7,14 @@
 
 package com.apcoding.logger.api
 
+import com.apcoding.logger.security.DefaultLogRedactor
 import com.apcoding.logger.security.LogRedactor
 
 /**
  * Master configuration object for APCoding Logger.
+ *
+ * @property redactor Redactor applied to log output. Defaults to [DefaultLogRedactor].
+ * Pass `null` to disable redaction.
  */
 data class LoggerConfig(
     val isEnabled: Boolean = true,
@@ -18,7 +22,7 @@ data class LoggerConfig(
     val isFileLoggingEnabled: Boolean = false,
     val fileMinLogLevel: LogLevel = LogLevel.DEBUG,
     val fileConfig: LogFileConfig = LogFileConfig(),
-    val redactor: LogRedactor? = null
+    val redactor: LogRedactor? = DefaultLogRedactor()
 )
 
 /**
@@ -26,6 +30,8 @@ data class LoggerConfig(
  */
 data class LogFileConfig(
     val directoryName: String = "apcoding_logs",
+    val fileNamePrefix: String = "APCodingLogger",
     val maxFileSizeBytes: Long = 5 * 1024 * 1024L, // 5 MB
+    val maxFolderSizeBytes: Long = 20 * 1024 * 1024L, // 20 MB
     val format: LogFormat = LogFormat.TXT
 )

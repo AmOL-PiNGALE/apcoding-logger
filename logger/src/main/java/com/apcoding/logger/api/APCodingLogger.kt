@@ -8,6 +8,7 @@
 package com.apcoding.logger.api
 
 import android.content.Context
+import com.apcoding.logger.internal.LogFormatters
 import com.apcoding.logger.internal.LoggerInitializer
 import timber.log.Timber
 
@@ -22,6 +23,9 @@ object APCodingLogger : Logger {
     @Volatile
     private var currentConfig: LoggerConfig = LoggerConfig()
 
+    @Volatile
+    private var appContext: Context? = null
+
     /**
      * Returns true if APCodingLogger has been initialized.
      */
@@ -33,6 +37,7 @@ object APCodingLogger : Logger {
      */
     @Synchronized
     fun initialize(context: Context, config: LoggerConfig = LoggerConfig()) {
+        appContext = context.applicationContext
         currentConfig = config
         LoggerInitializer.initialize(context, config)
         _isInitialized = true
@@ -44,14 +49,14 @@ object APCodingLogger : Logger {
     @Synchronized
     fun updateConfig(config: LoggerConfig) {
         currentConfig = config
-        LoggerInitializer.updateConfig(config)
+        LoggerInitializer.updateConfig(appContext, config)
     }
 
     /**
      * Safely flushes all pending log operations.
      */
     fun flush() {
-        // Will be expanded in file logging PR
+        LoggerInitializer.flush()
     }
 
     /**
@@ -61,89 +66,78 @@ object APCodingLogger : Logger {
     fun shutdown() {
         LoggerInitializer.shutdown()
         _isInitialized = false
+        appContext = null
     }
 
     // --- Tagged Logging Methods ---
 
     override fun v(tag: String, message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.tag(tag).v(redact(message))
+        Timber.tag(tag).v(message)
     }
 
     override fun d(tag: String, message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.tag(tag).d(redact(message))
+        Timber.tag(tag).d(message)
     }
 
     override fun i(tag: String, message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.tag(tag).i(redact(message))
+        Timber.tag(tag).i(message)
     }
 
     override fun w(tag: String, message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.tag(tag).w(redact(message))
+        Timber.tag(tag).w(message)
     }
 
     override fun e(tag: String, throwable: Throwable?, message: String?) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        val redactedMsg = message?.let { redact(it) }
-        if (throwable != null && redactedMsg != null) {
-            Timber.tag(tag).e(throwable, redactedMsg)
-        } else if (throwable != null) {
-            Timber.tag(tag).e(throwable)
-        } else if (redactedMsg != null) {
-            Timber.tag(tag).e(redactedMsg)
-        }
+        val combined = formatErrorPayload(throwable, message) ?: return
+        Timber.tag(tag).e(combined)
     }
 
     override fun wtf(tag: String, message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.tag(tag).wtf(redact(message))
+        Timber.tag(tag).wtf(message)
     }
 
     // --- Untagged Logging Methods ---
 
     override fun v(message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.v(redact(message))
+        Timber.v(message)
     }
 
     override fun d(message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.d(redact(message))
+        Timber.d(message)
     }
 
     override fun i(message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.i(redact(message))
+        Timber.i(message)
     }
 
     override fun w(message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.w(redact(message))
+        Timber.w(message)
     }
 
     override fun e(throwable: Throwable?, message: String?) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        val redactedMsg = message?.let { redact(it) }
-        if (throwable != null && redactedMsg != null) {
-            Timber.e(throwable, redactedMsg)
-        } else if (throwable != null) {
-            Timber.e(throwable)
-        } else if (redactedMsg != null) {
-            Timber.e(redactedMsg)
-        }
+        val combined = formatErrorPayload(throwable, message) ?: return
+        Timber.e(combined)
     }
 
     override fun wtf(message: String) {
         if (!_isInitialized || !currentConfig.isEnabled) return
-        Timber.wtf(redact(message))
+        Timber.wtf(message)
     }
 
-    // --- Private Helpers ---
-
-    private fun redact(message: String): String {
-        return currentConfig.redactor?.redact(message) ?: message
+    private fun formatErrorPayload(throwable: Throwable?, message: String?): String? {
+        if (throwable == null) return message
+        val shortTrace = LogFormatters.formatShortThrowable(throwable)
+        return if (message.isNullOrEmpty()) shortTrace else "$message\n$shortTrace"
     }
 }

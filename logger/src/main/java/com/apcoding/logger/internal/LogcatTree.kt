@@ -32,7 +32,14 @@ internal class LogcatTree(
     }
 
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        val finalMessage = config.redactor?.redact(message) ?: message
-        super.log(priority, tag, finalMessage, t)
+        val currentRedactor = config.redactor
+        val redactedMessage = currentRedactor?.redact(message) ?: message
+        val finalMessage = if (t != null && !message.contains(t::class.java.name)) {
+            val shortTrace = LogFormatters.formatShortThrowable(t, currentRedactor)
+            if (redactedMessage.isEmpty()) shortTrace else "$redactedMessage\n$shortTrace"
+        } else {
+            redactedMessage
+        }
+        super.log(priority, tag, finalMessage, null)
     }
 }

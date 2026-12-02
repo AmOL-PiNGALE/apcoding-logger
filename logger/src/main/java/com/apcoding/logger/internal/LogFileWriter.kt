@@ -107,6 +107,21 @@ internal class LogFileWriter(
         }
     }
 
+     fun resetWriterIfMatches(target: File? = null) {
+        if (isShutdown) return
+        try {
+            executor.submit {
+                if (target == null || currentFile?.canonicalPath == target.canonicalPath) {
+                    closeCurrentWriter()
+                }
+            }.get(FLUSH_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        } catch (_: RejectedExecutionException) {
+            // Writer was already shut down
+        } catch (_: Exception) {
+            // Best-effort reset on timeout or interruption
+        }
+    }
+
     fun shutdown() {
         if (isShutdown) return
         isShutdown = true

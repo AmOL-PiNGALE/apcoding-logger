@@ -17,6 +17,8 @@ import java.util.Locale
 
 internal object LogSharing {
 
+    private const val MIME_TYPE_ANY = "*" + "/" + "*"
+
     fun getFileProviderAuthority(context: Context): String {
         return "${context.packageName}.apcodinglogger.fileprovider"
     }
@@ -26,7 +28,7 @@ internal object LogSharing {
             "txt" -> "text/plain"
             "html", "htm" -> "text/html"
             "zip" -> "application/zip"
-            else -> "*/*"
+            else -> MIME_TYPE_ANY
         }
     }
 
@@ -77,7 +79,7 @@ internal object LogSharing {
     fun createMultipleShareIntent(
         context: Context,
         uris: List<Uri>,
-        mimeType: String = "*/*",
+        mimeType: String = MIME_TYPE_ANY,
         chooserTitle: String
     ): Intent {
         val sendIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
@@ -124,7 +126,7 @@ internal object LogSharing {
 
         val uris = files.map { getShareUri(context, it) }
         val mimeTypes = files.map { resolveMimeType(it) }.distinct()
-        val combinedMime = if (mimeTypes.size == 1) mimeTypes.first() else "*/*"
+        val combinedMime = if (mimeTypes.size == 1) mimeTypes.first() else MIME_TYPE_ANY
 
         val intent = createMultipleShareIntent(
             context = context,

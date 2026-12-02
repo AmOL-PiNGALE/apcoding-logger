@@ -7,11 +7,11 @@
 
 package com.apcoding.logger.sample.ui.state
 
-import android.net.Uri
 import com.apcoding.logger.api.LogFormat
 import com.apcoding.logger.sample.model.ConsoleLogItem
 import com.apcoding.logger.sample.model.LogFileInfo
 import com.apcoding.logger.sample.model.LogSortOrder
+import java.io.File
 
 data class LogViewerState(
     val fileName: String,
@@ -34,10 +34,7 @@ data class MainUiState(
 
 sealed interface SampleUiEvent {
     data class ShowMessage(val message: String) : SampleUiEvent
-    data class ShareFiles(
-        val uris: List<Uri>,
-        val mimeType: String,
-        val chooserTitle: String
-    ) : SampleUiEvent
+    data class ShareLogFile(val file: File) : SampleUiEvent
+    data object ShareAllLogFiles : SampleUiEvent
     data class CopyToClipboard(val label: String, val text: String) : SampleUiEvent
 }

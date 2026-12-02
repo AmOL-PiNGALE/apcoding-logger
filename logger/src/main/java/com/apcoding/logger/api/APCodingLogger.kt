@@ -8,9 +8,12 @@
 package com.apcoding.logger.api
 
 import android.content.Context
+import com.apcoding.logger.internal.LogFileManager
 import com.apcoding.logger.internal.LogFormatters
+import com.apcoding.logger.internal.LogSharing
 import com.apcoding.logger.internal.LoggerInitializer
 import timber.log.Timber
+import java.io.File
 
 /**
  * APCoding Logger primary entry point singleton implementing [Logger] interface.
@@ -67,6 +70,75 @@ object APCodingLogger : Logger {
         LoggerInitializer.shutdown()
         _isInitialized = false
         appContext = null
+    }
+
+    // --- File Management & Sharing Convenience Methods ---
+
+    /**
+     * Returns all stored `.txt` and `.html` log files sorted newest-first.
+     * Flushes any pending log writes before scanning.
+     */
+    fun getLogFiles(context: Context): List<File> {
+        LoggerInitializer.flush()
+        return LogFileManager.getLogFiles(context, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
+     * Returns the total disk space in bytes occupied by stored log files.
+     */
+    fun getLogDirectorySize(context: Context): Long {
+        LoggerInitializer.flush()
+        return LogFileManager.getLogDirectorySize(context, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
+     * Deletes a specific log file, safely closing the active writer if it targets this file.
+     */
+    fun deleteLogFile(file: File): Boolean {
+        LoggerInitializer.resetFileWriter(file)
+        return LogFileManager.deleteLogFile(file)
+    }
+
+    /**
+     * Deletes all stored log files in the configured log directory.
+     */
+    fun clearAllLogFiles(context: Context): Boolean {
+        LoggerInitializer.resetFileWriter(null)
+        return LogFileManager.clearAllLogFiles(context, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
+     * Shares a single log or exported ZIP file via Android's System Share Sheet using FileProvider.
+     */
+    fun shareLogFile(context: Context, file: File): Boolean {
+        return LogSharing.shareLogFile(context, file, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
+     * Shares all stored log files via Android's System Share Sheet using FileProvider.
+     */
+    fun shareAllLogFiles(context: Context): Boolean {
+        LoggerInitializer.flush()
+        return LogSharing.shareAllLogFiles(context, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
+     * Compresses all stored log files into `APCodingLogger_Export_<TIMESTAMP>.zip` in cache storage
+     * and optionally launches the Android System Share Sheet.
+     */
+    fun exportLogsAsZip(context: Context, launchShareSheet: Boolean = true): File? {
+        LoggerInitializer.flush()
+        val zipFile = LogFileManager.exportLogsAsZip(context, currentConfig.fileConfig.directoryName)
+            ?: return null
+        if (launchShareSheet) {
+            LogSharing.shareLogFile(
+                context = context,
+                file = zipFile,
+                directoryName = currentConfig.fileConfig.directoryName,
+                chooserTitle = "Export Logs ZIP"
+            )
+        }
+        return zipFile
     }
 
     // --- Tagged Logging Methods ---

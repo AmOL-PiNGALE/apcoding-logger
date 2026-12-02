@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Created by AmOL-PiNGALE on 02/12/26, 9:31 pm
+  ~
+  ~ Copyright (c) 2026 APCoding
+  ~ All rights reserved.
+  -->
+
+<paths>
+    <files-path
+        name="apcoding_logs"
+        path="." />
+    <cache-path
+        name="apcoding_exports"
+        path="apcoding_exports/" />
+</paths>

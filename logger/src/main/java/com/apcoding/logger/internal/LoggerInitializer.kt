@@ -56,6 +56,11 @@ internal object LoggerInitializer {
     }
 
     @Synchronized
+    fun resetFileWriter(target: File? = null) {
+        fileLoggingTree?.resetWriterIfMatches(target)
+    }
+
+    @Synchronized
     fun shutdown() {
         logcatTree?.let { tree ->
             Timber.uproot(tree)

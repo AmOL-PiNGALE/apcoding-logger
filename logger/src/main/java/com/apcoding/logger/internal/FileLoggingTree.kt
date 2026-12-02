@@ -53,6 +53,10 @@ internal class FileLoggingTree(
         writer.flush()
     }
 
+    fun resetWriterIfMatches(target: File? = null) {
+        writer.resetWriterIfMatches(target)
+    }
+
     override fun shutdown() {
         writer.shutdown()
     }

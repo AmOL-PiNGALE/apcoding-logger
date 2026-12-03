@@ -22,16 +22,6 @@ import com.apcoding.logger.sample.ui.components.shortCode
 import com.apcoding.logger.sample.ui.state.LogViewerState
 import com.apcoding.logger.sample.ui.state.MainUiState
 import com.apcoding.logger.sample.ui.state.SampleUiEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.time.Instant
@@ -42,11 +32,18 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private data class ReadLogPreviewResult(
-    val content: String,
-    val isTruncated: Boolean
-)
+private data class ReadLogPreviewResult(val content: String, val isTruncated: Boolean)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -335,27 +332,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 APCodingLogger.v(tag, msg)
                 consoleMessage = msg
             }
+
             LogLevel.DEBUG -> {
                 val msg = "Debug log triggered: User clicked debug button."
                 APCodingLogger.d(tag, msg)
                 consoleMessage = msg
             }
+
             LogLevel.INFO -> {
                 val msg = "Info log triggered: Application state steady."
                 APCodingLogger.i(tag, msg)
                 consoleMessage = msg
             }
+
             LogLevel.WARN -> {
                 val msg = "Warn log triggered: Simulated high memory usage."
                 APCodingLogger.w(tag, msg)
                 consoleMessage = msg
             }
+
             LogLevel.ERROR -> {
                 val msg = "Error log triggered: Simulated network timeout exception."
                 val exception = Throwable("Simulated Timeout Exception")
                 APCodingLogger.e(tag, exception, msg)
                 consoleMessage = "$msg (Throwable: ${exception.message})"
             }
+
             LogLevel.ASSERT -> {
                 val msg = "WTF log triggered: What a Terrible Failure!"
                 APCodingLogger.wtf(tag, msg)
@@ -378,26 +380,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun buildLoggerConfig(state: MainUiState): LoggerConfig {
-        return LoggerConfig(
-            isEnabled = state.isLoggerEnabled,
-            consoleMinLogLevel = LogLevel.VERBOSE,
-            isFileLoggingEnabled = state.isFileLoggingEnabled,
-            fileMinLogLevel = LogLevel.VERBOSE,
-            fileConfig = LogFileConfig(format = state.selectedLogFormat)
-        )
-    }
+    private fun buildLoggerConfig(state: MainUiState): LoggerConfig = LoggerConfig(
+        isEnabled = state.isLoggerEnabled,
+        consoleMinLogLevel = LogLevel.VERBOSE,
+        isFileLoggingEnabled = state.isFileLoggingEnabled,
+        fileMinLogLevel = LogLevel.VERBOSE,
+        fileConfig = LogFileConfig(format = state.selectedLogFormat)
+    )
 
-    private fun formatFileSize(bytes: Long): String {
-        return when {
-            bytes < 1024L -> "$bytes B"
-            bytes < 1024L * 1024L -> {
-                val kb = bytes / 1024.0
-                if (kb < 10.0) String.format(Locale.getDefault(), "%.1f KB", kb)
-                else "${bytes / 1024L} KB"
+    private fun formatFileSize(bytes: Long): String = when {
+        bytes < 1024L -> "$bytes B"
+
+        bytes < 1024L * 1024L -> {
+            val kb = bytes / 1024.0
+            if (kb < 10.0) {
+                String.format(Locale.getDefault(), "%.1f KB", kb)
+            } else {
+                "${bytes / 1024L} KB"
             }
-            else -> String.format(Locale.getDefault(), "%.2f MB", bytes / (1024.0 * 1024.0))
         }
+
+        else -> String.format(Locale.getDefault(), "%.2f MB", bytes / (1024.0 * 1024.0))
     }
 
     private companion object {

@@ -8,9 +8,9 @@
 package com.apcoding.logger
 
 import com.apcoding.logger.security.DefaultLogRedactor
+import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.util.regex.Pattern
 
 class DefaultLogRedactorTest {
 

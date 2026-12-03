@@ -38,11 +38,7 @@ private val HtmlRowRegex = Regex(
 
 private val TxtLevelTokenRegex = Regex("""\[(VERBOSE|DEBUG|INFO|WARN|ERROR|WTF)]|\[(WTF|V|D|I|W|E)/.+?]""")
 
-data class ParsedLogLine(
-    val id: Int,
-    val text: String,
-    val level: LogLevel?
-)
+data class ParsedLogLine(val id: Int, val text: String, val level: LogLevel?)
 
 fun LogLevel.shortCode(): String = when (this) {
     LogLevel.VERBOSE -> "V"
@@ -72,11 +68,7 @@ fun LogLevel.terminalColor(): Color = when (this) {
 }
 
 @Composable
-fun TerminalLogLineText(
-    text: String,
-    level: LogLevel?,
-    modifier: Modifier = Modifier
-) {
+fun TerminalLogLineText(text: String, level: LogLevel?, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(
@@ -144,11 +136,9 @@ private fun detectTxtLogLevel(line: String): LogLevel? {
     }
 }
 
-private fun unescapeHtml(input: String): String {
-    return input
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&amp;", "&")
-}
+private fun unescapeHtml(input: String): String = input
+    .replace("&lt;", "<")
+    .replace("&gt;", ">")
+    .replace("&quot;", "\"")
+    .replace("&#39;", "'")
+    .replace("&amp;", "&")

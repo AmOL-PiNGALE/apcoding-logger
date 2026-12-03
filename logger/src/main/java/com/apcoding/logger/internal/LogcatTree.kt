@@ -12,10 +12,7 @@ import android.content.pm.ApplicationInfo
 import com.apcoding.logger.api.LoggerConfig
 import timber.log.Timber
 
-internal class LogcatTree(
-    private val context: Context,
-    @Volatile var config: LoggerConfig
-) : Timber.DebugTree() {
+internal class LogcatTree(private val context: Context, @Volatile var config: LoggerConfig) : Timber.DebugTree() {
 
     private val isDebuggable: Boolean by lazy {
         try {

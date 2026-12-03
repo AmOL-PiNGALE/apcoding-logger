@@ -50,10 +50,7 @@ import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
  * Shared screen background with subtle bottom decorative wave matching the design mockup.
  */
 @Composable
-fun SampleScreenBackground(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
+fun SampleScreenBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backgroundColor = MaterialTheme.colorScheme.background
     val waveColor = APCodingLoggerTheme.colors.footerWave
 
@@ -68,9 +65,12 @@ fun SampleScreenBackground(
                 val primaryWave = Path().apply {
                     moveTo(0f, waveTop + height * 0.03f)
                     cubicTo(
-                        width * 0.25f, waveTop - height * 0.035f,
-                        width * 0.62f, waveTop + height * 0.055f,
-                        width, waveTop - height * 0.015f
+                        width * 0.25f,
+                        waveTop - height * 0.035f,
+                        width * 0.62f,
+                        waveTop + height * 0.055f,
+                        width,
+                        waveTop - height * 0.015f
                     )
                     lineTo(width, height)
                     lineTo(0f, height)
@@ -79,9 +79,12 @@ fun SampleScreenBackground(
                 val secondaryWave = Path().apply {
                     moveTo(0f, waveTop + height * 0.06f)
                     cubicTo(
-                        width * 0.35f, waveTop + height * 0.01f,
-                        width * 0.70f, waveTop - height * 0.025f,
-                        width, waveTop + height * 0.035f
+                        width * 0.35f,
+                        waveTop + height * 0.01f,
+                        width * 0.70f,
+                        waveTop - height * 0.025f,
+                        width,
+                        waveTop + height * 0.035f
                     )
                     lineTo(width, height)
                     lineTo(0f, height)

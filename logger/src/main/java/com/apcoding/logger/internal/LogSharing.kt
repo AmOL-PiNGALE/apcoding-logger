@@ -19,17 +19,13 @@ internal object LogSharing {
 
     private const val MIME_TYPE_ANY = "*" + "/" + "*"
 
-    fun getFileProviderAuthority(context: Context): String {
-        return "${context.packageName}.apcodinglogger.fileprovider"
-    }
+    fun getFileProviderAuthority(context: Context): String = "${context.packageName}.apcodinglogger.fileprovider"
 
-    fun resolveMimeType(file: File): String {
-        return when (file.extension.lowercase(Locale.US)) {
-            "txt" -> "text/plain"
-            "html", "htm" -> "text/html"
-            "zip" -> "application/zip"
-            else -> MIME_TYPE_ANY
-        }
+    fun resolveMimeType(file: File): String = when (file.extension.lowercase(Locale.US)) {
+        "txt" -> "text/plain"
+        "html", "htm" -> "text/html"
+        "zip" -> "application/zip"
+        else -> MIME_TYPE_ANY
     }
 
     fun isShareableFile(
@@ -50,20 +46,13 @@ internal object LogSharing {
         }
     }
 
-    fun getShareUri(context: Context, file: File): Uri {
-        return FileProvider.getUriForFile(
-            context,
-            getFileProviderAuthority(context),
-            file
-        )
-    }
+    fun getShareUri(context: Context, file: File): Uri = FileProvider.getUriForFile(
+        context,
+        getFileProviderAuthority(context),
+        file
+    )
 
-    fun createSingleShareIntent(
-        context: Context,
-        uri: Uri,
-        mimeType: String,
-        chooserTitle: String
-    ): Intent {
+    fun createSingleShareIntent(context: Context, uri: Uri, mimeType: String, chooserTitle: String): Intent {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)

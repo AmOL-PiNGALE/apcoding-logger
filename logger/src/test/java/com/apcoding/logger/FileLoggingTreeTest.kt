@@ -12,14 +12,14 @@ import com.apcoding.logger.api.LogLevel
 import com.apcoding.logger.api.LoggerConfig
 import com.apcoding.logger.internal.FileLoggingTree
 import com.apcoding.logger.security.DefaultLogRedactor
+import java.io.File
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.time.LocalDate
 
 class FileLoggingTreeTest {
 

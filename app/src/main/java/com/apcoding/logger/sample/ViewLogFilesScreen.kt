@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.apcoding.logger.api.LogFormat
+import com.apcoding.logger.sample.model.LogFileInfo
+import com.apcoding.logger.sample.model.LogSortOrder
 import com.apcoding.logger.sample.ui.components.IconBadge
 import com.apcoding.logger.sample.ui.components.SampleScreenBackground
 import com.apcoding.logger.sample.ui.components.SampleTopAppBar
@@ -80,8 +82,6 @@ import com.apcoding.logger.sample.ui.components.SectionHeader
 import com.apcoding.logger.sample.ui.components.StatusPill
 import com.apcoding.logger.sample.ui.components.TerminalLogLineText
 import com.apcoding.logger.sample.ui.components.parseLogContent
-import com.apcoding.logger.sample.model.LogFileInfo
-import com.apcoding.logger.sample.model.LogSortOrder
 import com.apcoding.logger.sample.ui.state.LogViewerState
 import com.apcoding.logger.sample.ui.state.MainUiState
 import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
@@ -314,12 +314,7 @@ private fun EmptyLogFilesCard() {
 }
 
 @Composable
-private fun LogFileCard(
-    file: LogFileInfo,
-    onView: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: () -> Unit
-) {
+private fun LogFileCard(file: LogFileInfo, onView: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val colors = APCodingLoggerTheme.colors
     var itemMenuExpanded by remember { mutableStateOf(false) }
 
@@ -429,11 +424,7 @@ private fun LogFileCard(
 }
 
 @Composable
-private fun FileCardAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
+private fun FileCardAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     val accent = APCodingLoggerTheme.colors.brandAccent
     TextButton(
         onClick = onClick,
@@ -556,11 +547,7 @@ private fun BulkActionsCard(
 }
 
 @Composable
-private fun LogFileViewerDialog(
-    viewerState: LogViewerState,
-    onCopy: () -> Unit,
-    onDismiss: () -> Unit
-) {
+private fun LogFileViewerDialog(viewerState: LogViewerState, onCopy: () -> Unit, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)

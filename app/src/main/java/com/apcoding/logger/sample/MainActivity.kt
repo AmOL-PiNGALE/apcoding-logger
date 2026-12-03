@@ -72,16 +72,19 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
                 is SampleUiEvent.ShowMessage -> {
                     snackbarHostState.showSnackbar(event.message)
                 }
+
                 is SampleUiEvent.ShareLogFile -> {
                     if (!APCodingLogger.shareLogFile(context, event.file)) {
                         snackbarHostState.showSnackbar("Unable to share ${event.file.name}.")
                     }
                 }
+
                 SampleUiEvent.ShareAllLogFiles -> {
                     if (!APCodingLogger.shareAllLogFiles(context)) {
                         snackbarHostState.showSnackbar("No log files to share.")
                     }
                 }
+
                 is SampleUiEvent.CopyToClipboard -> {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     clipboard?.setPrimaryClip(ClipData.newPlainText(event.label, event.text))
@@ -108,6 +111,7 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
                 }
             )
         }
+
         SampleScreen.VIEW_LOGS -> {
             ViewLogFilesScreen(
                 state = uiState,

@@ -13,12 +13,7 @@ import com.apcoding.logger.sample.model.LogFileInfo
 import com.apcoding.logger.sample.model.LogSortOrder
 import java.io.File
 
-data class LogViewerState(
-    val fileName: String,
-    val format: LogFormat,
-    val content: String,
-    val isTruncated: Boolean
-)
+data class LogViewerState(val fileName: String, val format: LogFormat, val content: String, val isTruncated: Boolean)
 
 data class MainUiState(
     val isInitialized: Boolean = true,

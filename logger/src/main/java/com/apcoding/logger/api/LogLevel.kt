@@ -21,8 +21,6 @@ enum class LogLevel(val priority: Int) {
     ASSERT(Log.ASSERT);
 
     companion object {
-        fun fromPriority(priority: Int): LogLevel {
-            return entries.firstOrNull { it.priority == priority } ?: VERBOSE
-        }
+        fun fromPriority(priority: Int): LogLevel = entries.firstOrNull { it.priority == priority } ?: VERBOSE
     }
 }

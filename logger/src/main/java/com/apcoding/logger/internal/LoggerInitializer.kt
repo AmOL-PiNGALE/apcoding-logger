@@ -10,8 +10,8 @@ package com.apcoding.logger.internal
 import android.annotation.SuppressLint
 import android.content.Context
 import com.apcoding.logger.api.LoggerConfig
-import timber.log.Timber
 import java.io.File
+import timber.log.Timber
 
 internal object LoggerInitializer {
 

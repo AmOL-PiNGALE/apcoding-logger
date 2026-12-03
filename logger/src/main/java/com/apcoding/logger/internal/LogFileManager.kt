@@ -31,13 +31,10 @@ internal object LogFileManager {
 
     private val supportedExtensions = LogFormat.entries.map { it.fileExtension.lowercase(Locale.US) }.toSet()
 
-    fun getLogDirectory(context: Context, directoryName: String = DEFAULT_LOGS_DIR_NAME): File {
-        return File(context.filesDir, directoryName)
-    }
+    fun getLogDirectory(context: Context, directoryName: String = DEFAULT_LOGS_DIR_NAME): File =
+        File(context.filesDir, directoryName)
 
-    fun getExportsDirectory(context: Context): File {
-        return File(context.cacheDir, EXPORTS_DIR_NAME)
-    }
+    fun getExportsDirectory(context: Context): File = File(context.cacheDir, EXPORTS_DIR_NAME)
 
     fun getLogFiles(context: Context, directoryName: String = DEFAULT_LOGS_DIR_NAME): List<File> {
         val dir = getLogDirectory(context, directoryName)
@@ -53,9 +50,10 @@ internal object LogFileManager {
             ?: emptyList()
     }
 
-    fun getLogDirectorySize(context: Context, directoryName: String = DEFAULT_LOGS_DIR_NAME): Long {
-        return getLogFiles(context, directoryName).sumOf { it.length() }
-    }
+    fun getLogDirectorySize(context: Context, directoryName: String = DEFAULT_LOGS_DIR_NAME): Long =
+        getLogFiles(context, directoryName).sumOf {
+            it.length()
+        }
 
     fun deleteLogFile(file: File): Boolean {
         if (!file.exists() || !file.isFile) return false

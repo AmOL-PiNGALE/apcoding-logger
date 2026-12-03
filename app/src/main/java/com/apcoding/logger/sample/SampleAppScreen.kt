@@ -77,6 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apcoding.logger.api.LogFormat
 import com.apcoding.logger.api.LogLevel
+import com.apcoding.logger.sample.model.ConsoleLogItem
+import com.apcoding.logger.sample.model.LogFileInfo
 import com.apcoding.logger.sample.ui.components.IconBadge
 import com.apcoding.logger.sample.ui.components.SampleScreenBackground
 import com.apcoding.logger.sample.ui.components.SampleTopAppBar
@@ -87,8 +89,6 @@ import com.apcoding.logger.sample.ui.components.StatusPill
 import com.apcoding.logger.sample.ui.components.TerminalLogLineText
 import com.apcoding.logger.sample.ui.components.levelColor
 import com.apcoding.logger.sample.ui.components.shortCode
-import com.apcoding.logger.sample.model.ConsoleLogItem
-import com.apcoding.logger.sample.model.LogFileInfo
 import com.apcoding.logger.sample.ui.state.MainUiState
 import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
 import com.apcoding.logger.sample.ui.theme.TerminalAccent
@@ -96,11 +96,7 @@ import com.apcoding.logger.sample.ui.theme.TerminalContainer
 import com.apcoding.logger.sample.ui.theme.TerminalMuted
 import com.apcoding.logger.sample.ui.theme.TerminalSurface
 
-private data class LogButtonSpec(
-    val level: LogLevel,
-    val symbol: String,
-    val label: String
-)
+private data class LogButtonSpec(val level: LogLevel, val symbol: String, val label: String)
 
 private val SampleLogButtonSpecs = listOf(
     LogButtonSpec(LogLevel.VERBOSE, "V", "Verbose"),
@@ -312,10 +308,7 @@ private fun StatusCard(state: MainUiState) {
 }
 
 @Composable
-private fun TestLoggingCard(
-    onLogSample: (LogLevel) -> Unit,
-    onGenerateAllLogs: () -> Unit
-) {
+private fun TestLoggingCard(onLogSample: (LogLevel) -> Unit, onGenerateAllLogs: () -> Unit) {
     val colors = APCodingLoggerTheme.colors
 
     SectionCard {
@@ -386,11 +379,7 @@ private fun TestLoggingCard(
 }
 
 @Composable
-private fun LogLevelButton(
-    spec: LogButtonSpec,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
+private fun LogLevelButton(spec: LogButtonSpec, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val buttonColor = spec.level.levelColor()
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -437,11 +426,7 @@ private fun LogLevelButton(
 }
 
 @Composable
-private fun LiveConsoleCard(
-    consoleLogs: List<ConsoleLogItem>,
-    onCopyConsole: () -> Unit,
-    onClearConsole: () -> Unit
-) {
+private fun LiveConsoleCard(consoleLogs: List<ConsoleLogItem>, onCopyConsole: () -> Unit, onClearConsole: () -> Unit) {
     val listState = rememberLazyListState()
 
     LaunchedEffect(consoleLogs.size) {
@@ -579,10 +564,7 @@ private fun ConsoleLogLine(item: ConsoleLogItem) {
 }
 
 @Composable
-private fun LogManagementCard(
-    logFilesCount: Int,
-    onNavigateToViewLogs: () -> Unit
-) {
+private fun LogManagementCard(logFilesCount: Int, onNavigateToViewLogs: () -> Unit) {
     val colors = APCodingLoggerTheme.colors
 
     SectionCard {

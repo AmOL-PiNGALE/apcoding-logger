@@ -9,15 +9,16 @@ package com.apcoding.logger.internal
 
 import com.apcoding.logger.api.LoggerConfig
 import com.apcoding.logger.api.LoggerTree
-import timber.log.Timber
 import java.io.File
 import java.time.LocalDate
+import timber.log.Timber
 
 internal class FileLoggingTree(
     val logDir: File,
     @Volatile var config: LoggerConfig,
     dateProvider: () -> LocalDate = { LocalDate.now() }
-) : Timber.Tree(), LoggerTree {
+) : Timber.Tree(),
+    LoggerTree {
 
     private val writer = LogFileWriter(
         logDir = logDir,

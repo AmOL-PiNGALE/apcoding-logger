@@ -107,7 +107,7 @@ internal class LogFileWriter(
         }
     }
 
-     fun resetWriterIfMatches(target: File? = null) {
+    fun resetWriterIfMatches(target: File? = null) {
         if (isShutdown) return
         try {
             executor.submit {

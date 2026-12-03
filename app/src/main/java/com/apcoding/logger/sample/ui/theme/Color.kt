@@ -45,15 +45,13 @@ val StatusPausedRed = Color(0xFFD32F2F)
 val StatusPausedBgLight = Color(0xFFFDEAEA)
 val StatusPausedBgDark = Color(0xFF3E1F22)
 
-
 // Log Level Button Colors (vibrant fills with white text)
 val LevelVerbose = Color(0xFF64748B) // Slate Grey
-val LevelDebug = Color(0xFF16A34A)   // Green
-val LevelInfo = Color(0xFF0891B2)    // Cyan
-val LevelWarn = Color(0xFFF59E0B)    // Amber
-val LevelError = Color(0xFFEF4444)   // Red
-val LevelWtf = Color(0xFF9333EA)     // Purple
-
+val LevelDebug = Color(0xFF16A34A) // Green
+val LevelInfo = Color(0xFF0891B2) // Cyan
+val LevelWarn = Color(0xFFF59E0B) // Amber
+val LevelError = Color(0xFFEF4444) // Red
+val LevelWtf = Color(0xFF9333EA) // Purple
 
 // Live Terminal & Log Viewer Surface + Pastel Log Colors (high contrast on dark background)
 val TerminalContainer = Color(0xFF1E1E2E)
@@ -61,8 +59,8 @@ val TerminalSurface = Color(0xFF181825)
 val TerminalAccent = Color(0xFF89B4FA)
 val TerminalMuted = Color(0xFF9399B2)
 val TerminalVerbose = Color(0xFF94A3B8) // Light Slate Grey
-val TerminalDebug = Color(0xFF86EFAC)   // Light Green
-val TerminalInfo = Color(0xFF67E8F9)    // Light Cyan
-val TerminalWarn = Color(0xFFFCD34D)    // Light Amber
-val TerminalError = Color(0xFFFCA5A5)   // Light Red
-val TerminalWtf = Color(0xFFD8B4FE)     // Light Purple
+val TerminalDebug = Color(0xFF86EFAC) // Light Green
+val TerminalInfo = Color(0xFF67E8F9) // Light Cyan
+val TerminalWarn = Color(0xFFFCD34D) // Light Amber
+val TerminalError = Color(0xFFFCA5A5) // Light Red
+val TerminalWtf = Color(0xFFD8B4FE) // Light Purple

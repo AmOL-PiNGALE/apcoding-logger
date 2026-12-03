@@ -12,8 +12,8 @@ import com.apcoding.logger.internal.LogFileManager
 import com.apcoding.logger.internal.LogFormatters
 import com.apcoding.logger.internal.LogSharing
 import com.apcoding.logger.internal.LoggerInitializer
-import timber.log.Timber
 import java.io.File
+import timber.log.Timber
 
 /**
  * APCoding Logger primary entry point singleton implementing [Logger] interface.
@@ -110,9 +110,8 @@ object APCodingLogger : Logger {
     /**
      * Shares a single log or exported ZIP file via Android's System Share Sheet using FileProvider.
      */
-    fun shareLogFile(context: Context, file: File): Boolean {
-        return LogSharing.shareLogFile(context, file, currentConfig.fileConfig.directoryName)
-    }
+    fun shareLogFile(context: Context, file: File): Boolean =
+        LogSharing.shareLogFile(context, file, currentConfig.fileConfig.directoryName)
 
     /**
      * Shares all stored log files via Android's System Share Sheet using FileProvider.

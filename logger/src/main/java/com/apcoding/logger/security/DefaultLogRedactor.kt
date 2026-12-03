@@ -17,14 +17,9 @@ import java.util.regex.Pattern
  * @property customPatterns Optional user-supplied regex patterns whose full match
  * will be replaced with `[REDACTED]`.
  */
-class DefaultLogRedactor(
-    private val customPatterns: List<Pattern> = emptyList()
-) : LogRedactor {
+class DefaultLogRedactor(private val customPatterns: List<Pattern> = emptyList()) : LogRedactor {
 
-    private data class RedactionRule(
-        val pattern: Pattern,
-        val replacement: String
-    )
+    private data class RedactionRule(val pattern: Pattern, val replacement: String)
 
     private val defaultRules = listOf(
         // Bearer / Basic authorization headers & URL/query auth tokens

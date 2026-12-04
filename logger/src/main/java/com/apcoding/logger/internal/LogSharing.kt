@@ -8,6 +8,7 @@
 package com.apcoding.logger.internal
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -125,5 +126,27 @@ internal object LogSharing {
         )
         context.startActivity(intent)
         return true
+    }
+
+    fun openLogFile(
+        context: Context,
+        file: File,
+        directoryName: String = LogFileManager.DEFAULT_LOGS_DIR_NAME
+    ): Boolean {
+        if (!isShareableFile(context, file, directoryName)) return false
+        val uri = getShareUri(context, file)
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, resolveMimeType(file))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (context !is Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+        return try {
+            context.startActivity(viewIntent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 }

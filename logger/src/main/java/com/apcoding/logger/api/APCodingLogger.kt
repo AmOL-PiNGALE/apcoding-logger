@@ -114,6 +114,14 @@ object APCodingLogger : Logger {
         LogSharing.shareLogFile(context, file, currentConfig.fileConfig.directoryName)
 
     /**
+     * Opens a stored log file (such as an HTML report) in an external viewer/browser app using FileProvider.
+     */
+    fun openLogFile(context: Context, file: File): Boolean {
+        LoggerInitializer.flush()
+        return LogSharing.openLogFile(context, file, currentConfig.fileConfig.directoryName)
+    }
+
+    /**
      * Shares all stored log files via Android's System Share Sheet using FileProvider.
      */
     fun shareAllLogFiles(context: Context): Boolean {

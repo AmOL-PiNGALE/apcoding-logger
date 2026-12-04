@@ -7,6 +7,7 @@
 
 package com.apcoding.logger.internal
 
+import com.apcoding.logger.api.LogFormat
 import com.apcoding.logger.api.LoggerConfig
 import com.apcoding.logger.api.LoggerTree
 import java.io.File
@@ -38,16 +39,27 @@ internal class FileLoggingTree(
     }
 
     override fun log(priority: Int, tag: String?, message: String, throwable: Throwable?) {
-        val currentRedactor = config.redactor
+        val currentConfig = config
+        val currentRedactor = currentConfig.redactor
         val safeMessage = currentRedactor?.redact(message) ?: message
-        val formattedLine = LogFormatters.formatLine(
-            priority = priority,
-            tag = tag,
-            message = safeMessage,
-            throwable = throwable,
-            redactor = currentRedactor
-        )
-        writer.write(formattedLine)
+        val formattedEntry = when (currentConfig.fileConfig.format) {
+            LogFormat.TXT -> LogFormatters.formatLine(
+                priority = priority,
+                tag = tag,
+                message = safeMessage,
+                throwable = throwable,
+                redactor = currentRedactor
+            )
+
+            LogFormat.HTML -> HtmlLogFormatter.formatEntry(
+                priority = priority,
+                tag = tag,
+                message = safeMessage,
+                throwable = throwable,
+                redactor = currentRedactor
+            )
+        }
+        writer.write(formattedEntry)
     }
 
     override fun flush() {

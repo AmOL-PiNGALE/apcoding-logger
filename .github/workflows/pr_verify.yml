@@ -66,11 +66,16 @@ jobs:
       - name: Run Semantic Release dry run
         id: dry_run
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SEMANTIC_RELEASE_DRY_RUN: 'true'
         run: |
           set -o pipefail
           LOG_FILE="$(mktemp)"
-          npx --prefix .github/semantic-release --no-install semantic-release --dry-run --no-ci 2>&1 | tee "$LOG_FILE"
+          TMP_BARE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_BARE"' EXIT
+          git clone --bare --quiet . "$TMP_BARE"
+          env -u GITHUB_ACTIONS -u GITHUB_EVENT_NAME -u GITHUB_REF -u GITHUB_REF_NAME -u GITHUB_HEAD_REF -u GITHUB_BASE_REF \
+            npx --prefix .github/semantic-release --no-install semantic-release \
+            --dry-run --no-ci --repository-url "file://$TMP_BARE" 2>&1 | tee "$LOG_FILE"
 
           PREV_VERSION=$(grep -oE 'associated with version [^[:space:]]+' "$LOG_FILE" | tail -n1 | awk '{print $NF}' || true)
           if [ -z "$PREV_VERSION" ]; then

@@ -8,11 +8,13 @@
 package com.apcoding.logger.internal
 
 import com.apcoding.logger.api.LogFileConfig
+import com.apcoding.logger.api.LogFormat
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.io.PrintWriter
+import java.io.RandomAccessFile
 import java.time.LocalDate
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -39,7 +41,7 @@ internal class LogFileWriter(
     private var writer: PrintWriter? = null
     private var activeDate: LocalDate? = null
     private var activePrefix: String = initialConfig.fileNamePrefix
-    private var activeFormat = initialConfig.format
+    private var activeFormat: LogFormat = initialConfig.format
     private var fileIndex: Int = 0
 
     init {
@@ -70,16 +72,21 @@ internal class LogFileWriter(
     }
 
     @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
-    fun write(formattedLine: String) {
+    fun write(formattedEntry: String) {
         if (isShutdown) return
         try {
             executor.execute {
                 try {
                     val today = dateProvider()
                     val currentConfig = config
-                    ensureWriter(today, currentConfig)
-                    writer?.print(formattedLine)
-                    writer?.flush()
+                    val target = resolveTargetFile(today, currentConfig)
+                    if (currentConfig.format == LogFormat.HTML) {
+                        writeHtmlEntry(target, formattedEntry)
+                    } else {
+                        ensureTextWriter(target)
+                        writer?.print(formattedEntry)
+                        writer?.flush()
+                    }
                     checkFileSizeAndRotate(currentConfig)
                     checkFolderSizeAndPurge(currentConfig)
                 } catch (e: Exception) {
@@ -142,7 +149,7 @@ internal class LogFileWriter(
         }
     }
 
-    private fun ensureWriter(today: LocalDate, currentConfig: LogFileConfig) {
+    private fun resolveTargetFile(today: LocalDate, currentConfig: LogFileConfig): File {
         val needsNewFileResolution = activeDate != today ||
             activePrefix != currentConfig.fileNamePrefix ||
             activeFormat != currentConfig.format
@@ -156,23 +163,67 @@ internal class LogFileWriter(
         }
 
         val activeFile = currentFile
-        if (writer == null || activeFile == null || !activeFile.exists()) {
-            if (!logDir.exists()) {
-                logDir.mkdirs()
-            }
-            val fileName = LogFileNameGenerator.generateFileName(
-                prefix = currentConfig.fileNamePrefix,
-                format = currentConfig.format,
-                date = today,
-                index = fileIndex
-            )
-            val target = File(logDir, fileName)
-            currentFile = target
+        if (activeFile != null && activeFile.exists()) {
+            return activeFile
+        }
+
+        if (!logDir.exists()) {
+            logDir.mkdirs()
+        }
+        val fileName = LogFileNameGenerator.generateFileName(
+            prefix = currentConfig.fileNamePrefix,
+            format = currentConfig.format,
+            date = today,
+            index = fileIndex
+        )
+        return File(logDir, fileName).also { currentFile = it }
+    }
+
+    private fun ensureTextWriter(target: File) {
+        if (writer == null) {
             writer = PrintWriter(
                 BufferedWriter(
                     OutputStreamWriter(FileOutputStream(target, true), Charsets.UTF_8)
                 )
             )
+        }
+    }
+
+    private fun writeHtmlEntry(target: File, formattedEntry: String) {
+        closeTextWriterOnly()
+        val entryBytes = formattedEntry.toByteArray(Charsets.UTF_8)
+
+        if (!target.exists() || target.length() == 0L) {
+            val headerBytes = HtmlLogFormatter.buildDocumentHeader(
+                subtitle = target.name
+            ).toByteArray(Charsets.UTF_8)
+            FileOutputStream(target, false).use { output ->
+                output.write(headerBytes)
+                output.write(entryBytes)
+                output.write(HTML_FOOTER_BYTES)
+                output.flush()
+            }
+            return
+        }
+
+        RandomAccessFile(target, "rw").use { raf ->
+            val fileLength = raf.length()
+            val footerLength = HTML_FOOTER_BYTES.size.toLong()
+            if (fileLength >= footerLength) {
+                val tailOffset = fileLength - footerLength
+                val tailBuffer = ByteArray(HTML_FOOTER_BYTES.size)
+                raf.seek(tailOffset)
+                raf.readFully(tailBuffer)
+                if (tailBuffer.contentEquals(HTML_FOOTER_BYTES)) {
+                    raf.seek(tailOffset)
+                    raf.write(entryBytes)
+                    raf.write(HTML_FOOTER_BYTES)
+                    return
+                }
+            }
+            raf.seek(fileLength)
+            raf.write(entryBytes)
+            raf.write(HTML_FOOTER_BYTES)
         }
     }
 
@@ -230,7 +281,7 @@ internal class LogFileWriter(
     }
 
     @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
-    private fun closeCurrentWriter() {
+    private fun closeTextWriterOnly() {
         try {
             writer?.flush()
             writer?.close()
@@ -238,12 +289,17 @@ internal class LogFileWriter(
             e.printStackTrace()
         } finally {
             writer = null
-            currentFile = null
         }
+    }
+
+    private fun closeCurrentWriter() {
+        closeTextWriterOnly()
+        currentFile = null
     }
 
     private companion object {
         const val FLUSH_TIMEOUT_SECONDS = 5L
         const val SHUTDOWN_TIMEOUT_SECONDS = 2L
+        val HTML_FOOTER_BYTES: ByteArray = HtmlLogFormatter.FOOTER_HTML.toByteArray(Charsets.UTF_8)
     }
 }

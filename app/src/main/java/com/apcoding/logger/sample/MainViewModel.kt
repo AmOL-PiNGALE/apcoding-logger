@@ -160,6 +160,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun viewFile(fileInfo: LogFileInfo) {
         val target = fileInfo.file ?: return
+        if (fileInfo.format == LogFormat.HTML) {
+            if (!target.exists()) {
+                _events.tryEmit(SampleUiEvent.ShowMessage("File is no longer available."))
+                refreshLogFiles()
+                return
+            }
+            _events.tryEmit(SampleUiEvent.OpenLogFile(target))
+            return
+        }
         viewModelScope.launch {
             val result = readLogPreview(target)
             _uiState.update {
@@ -301,6 +310,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun readLogPreview(file: File): ReadLogPreviewResult = withContext(Dispatchers.IO) {
+        APCodingLogger.flush()
         if (!file.exists() || !file.isFile) {
             return@withContext ReadLogPreviewResult(content = "", isTruncated = false)
         }

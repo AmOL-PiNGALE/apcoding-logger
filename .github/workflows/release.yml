@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Run Semantic Release in dry-run mode without creating tags or releases
+        description: 'Run semantic-release in dry-run mode (no tag or GitHub Release created)'
         required: false
         type: boolean
         default: false
@@ -16,12 +16,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   release:
-    name: Release
+    name: Verify & Release
     runs-on: ubuntu-latest
 
     steps:
@@ -39,11 +39,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Verify formatting, static analysis, and unit tests
-        run: ./gradlew spotlessCheck detekt detektDebug detektRelease detektDebugUnitTest :logger:testDebugUnitTest :app:testDebugUnitTest
+      - name: Check formatting (Spotless)
+        run: ./gradlew spotlessCheck --console=plain
+
+      - name: Run static analysis (Detekt)
+        run: ./gradlew detekt detektDebug detektRelease detektDebugUnitTest --console=plain
+
+      - name: Run unit tests
+        run: ./gradlew :logger:testDebugUnitTest :app:testDebugUnitTest --console=plain
 
       - name: Build library release AAR
-        run: ./gradlew :logger:assembleRelease
+        run: ./gradlew :logger:assembleRelease --console=plain
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -52,15 +58,18 @@ jobs:
           cache: npm
           cache-dependency-path: .github/semantic-release/package-lock.json
 
-      - name: Install Semantic Release dependencies
+      - name: Install semantic-release dependencies
         run: npm ci --prefix .github/semantic-release
 
-      - name: Run Semantic Release
+      - name: Run semantic-release (dry-run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}" = "true" ]; then
-            npx --prefix .github/semantic-release --no-install semantic-release --dry-run --no-ci
-          else
-            npx --prefix .github/semantic-release --no-install semantic-release
-          fi
+          SEMANTIC_RELEASE_DRY_RUN: 'true'
+        run: ./.github/semantic-release/node_modules/.bin/semantic-release --dry-run --no-ci
+
+      - name: Create release and publish AAR
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./.github/semantic-release/node_modules/.bin/semantic-release

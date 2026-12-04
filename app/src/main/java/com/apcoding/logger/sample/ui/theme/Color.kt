@@ -56,6 +56,7 @@ val LevelWtf = Color(0xFF9333EA) // Purple
 // Live Terminal & Log Viewer Surface + Pastel Log Colors (high contrast on dark background)
 val TerminalContainer = Color(0xFF1E1E2E)
 val TerminalSurface = Color(0xFF181825)
+val TerminalBorder = Color(0xFF313244)
 val TerminalAccent = Color(0xFF89B4FA)
 val TerminalMuted = Color(0xFF9399B2)
 val TerminalVerbose = Color(0xFF94A3B8) // Light Slate Grey

@@ -36,6 +36,11 @@ private val HtmlRowRegex = Regex(
     """<tr class="lvl-(\w+)"><td class="ts">(.*?)</td><td class="lvl">(.*?)</td><td class="msg">(.*?)</td></tr>"""
 )
 
+private const val HTML_GROUP_LEVEL = 1
+private const val HTML_GROUP_TIMESTAMP = 2
+private const val HTML_GROUP_LEVEL_TAG = 3
+private const val HTML_GROUP_MESSAGE = 4
+
 private val TxtLevelTokenRegex = Regex("""\[(VERBOSE|DEBUG|INFO|WARN|ERROR|WTF)]|\[(WTF|V|D|I|W|E)/.+?]""")
 
 data class ParsedLogLine(val id: Int, val text: String, val level: LogLevel?)
@@ -88,10 +93,10 @@ fun parseLogContent(content: String, format: LogFormat): List<ParsedLogLine> {
         val htmlMatches = HtmlRowRegex.findAll(content).toList()
         if (htmlMatches.isNotEmpty()) {
             return htmlMatches.mapIndexed { index, match ->
-                val levelClass = match.groupValues[1].lowercase(Locale.US)
-                val timestamp = unescapeHtml(match.groupValues[2])
-                val levelAndTag = unescapeHtml(match.groupValues[3])
-                val message = unescapeHtml(match.groupValues[4])
+                val levelClass = match.groupValues[HTML_GROUP_LEVEL].lowercase(Locale.US)
+                val timestamp = unescapeHtml(match.groupValues[HTML_GROUP_TIMESTAMP])
+                val levelAndTag = unescapeHtml(match.groupValues[HTML_GROUP_LEVEL_TAG])
+                val message = unescapeHtml(match.groupValues[HTML_GROUP_MESSAGE])
                 val level = when (levelClass) {
                     "verbose" -> LogLevel.VERBOSE
                     "debug" -> LogLevel.DEBUG

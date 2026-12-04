@@ -102,7 +102,7 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
                 onGenerateAllLogs = viewModel::generateAllLogs,
                 onClearConsole = viewModel::clearConsoleLogs,
                 onCopyConsole = viewModel::copyConsoleLogs,
-                onToggleLoggerEnabled = viewModel::toggleLoggerEnabled,
+                onLoggerEnabledChange = viewModel::toggleLoggerEnabled,
                 onToggleFileLogging = viewModel::toggleFileLogging,
                 onSelectLogFormat = viewModel::setLogFormat,
                 onNavigateToViewLogs = {

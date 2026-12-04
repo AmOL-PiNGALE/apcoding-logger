@@ -73,6 +73,12 @@ fun SampleAppNavigation(viewModel: MainViewModel) {
                     snackbarHostState.showSnackbar(event.message)
                 }
 
+                is SampleUiEvent.OpenLogFile -> {
+                    if (!APCodingLogger.openLogFile(context, event.file)) {
+                        snackbarHostState.showSnackbar("No app found to open ${event.file.name}.")
+                    }
+                }
+
                 is SampleUiEvent.ShareLogFile -> {
                     if (!APCodingLogger.shareLogFile(context, event.file)) {
                         snackbarHostState.showSnackbar("Unable to share ${event.file.name}.")

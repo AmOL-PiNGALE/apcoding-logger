@@ -29,6 +29,7 @@ data class MainUiState(
 
 sealed interface SampleUiEvent {
     data class ShowMessage(val message: String) : SampleUiEvent
+    data class OpenLogFile(val file: File) : SampleUiEvent
     data class ShareLogFile(val file: File) : SampleUiEvent
     data object ShareAllLogFiles : SampleUiEvent
     data class CopyToClipboard(val label: String, val text: String) : SampleUiEvent

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 const isDryRun = process.env.SEMANTIC_RELEASE_DRY_RUN === 'true';
 
 const plugins = [
@@ -21,7 +23,22 @@ const plugins = [
   ],
 ];
 
-if (!isDryRun) {
+if (isDryRun) {
+  plugins.push({
+    verifyRelease: (_pluginConfig, context) => {
+      const runnerTemp = process.env.RUNNER_TEMP;
+      if (!runnerTemp) return;
+      fs.writeFileSync(
+        `${runnerTemp}/release-prediction.json`,
+        JSON.stringify({
+          type: context.nextRelease?.type ?? null,
+          version: context.nextRelease?.version ?? null,
+          lastVersion: context.lastRelease?.version ?? null,
+        }),
+      );
+    },
+  });
+} else {
   plugins.push([
     '@semantic-release/github',
     {

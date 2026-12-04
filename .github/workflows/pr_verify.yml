@@ -1,0 +1,110 @@
+name: PR Verify
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Spotless and Detekt checks
+        run: ./gradlew spotlessCheck detekt detektDebug detektRelease detektDebugUnitTest
+
+      - name: Run unit tests
+        run: ./gradlew :logger:testDebugUnitTest :app:testDebugUnitTest
+
+      - name: Build library release AAR and sample app debug APK
+        run: ./gradlew :logger:assembleRelease :app:assembleDebug
+
+  release-dry-run:
+    name: Release Dry Run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Point local main at PR merge commit
+        run: git checkout -B main
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: .github/semantic-release/package-lock.json
+
+      - name: Install Semantic Release dependencies
+        run: npm ci --prefix .github/semantic-release
+
+      - name: Run Semantic Release dry run
+        id: dry_run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          LOG_FILE="$(mktemp)"
+          npx --prefix .github/semantic-release --no-install semantic-release --dry-run --no-ci 2>&1 | tee "$LOG_FILE"
+
+          PREV_VERSION=$(grep -oE 'associated with version [^[:space:]]+' "$LOG_FILE" | tail -n1 | awk '{print $NF}' || true)
+          if [ -z "$PREV_VERSION" ]; then
+            if grep -q 'No previous release found' "$LOG_FILE"; then
+              PREV_VERSION="0.0.0 (none)"
+            else
+              PREV_VERSION="unknown"
+            fi
+          else
+            PREV_VERSION="v${PREV_VERSION}"
+          fi
+
+          RAW_TYPE=$(grep -oE 'Analysis of [0-9]+ commits complete: [a-z]+ release' "$LOG_FILE" | tail -n1 | sed -E 's/.*: ([a-z]+) release/\1/' || true)
+          case "$RAW_TYPE" in
+            major) RELEASE_TYPE="Major" ;;
+            minor) RELEASE_TYPE="Minor" ;;
+            patch) RELEASE_TYPE="Patch" ;;
+            no|"") RELEASE_TYPE="No Release" ;;
+            *) RELEASE_TYPE="$RAW_TYPE" ;;
+          esac
+
+          NEXT_VERSION=$(grep -oE 'The next release version is [^[:space:]]+' "$LOG_FILE" | tail -n1 | awk '{print $NF}' || true)
+          if [ -z "$NEXT_VERSION" ]; then
+            NEXT_VERSION="None (No Release)"
+          else
+            NEXT_VERSION="v${NEXT_VERSION}"
+          fi
+
+          {
+            echo "## Semantic Release Dry Run"
+            echo ""
+            echo "| Metric | Value |"
+            echo "| :--- | :--- |"
+            echo "| Previous Version | \`${PREV_VERSION}\` |"
+            echo "| Release Type | **${RELEASE_TYPE}** |"
+            echo "| Predicted Next Version | \`${NEXT_VERSION}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

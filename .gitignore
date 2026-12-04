@@ -33,3 +33,6 @@ vcs.xml
 
 # Local configuration file (sdk path, etc)
 local.properties
+
+# Node.js dependencies for isolated CI tooling
+node_modules/

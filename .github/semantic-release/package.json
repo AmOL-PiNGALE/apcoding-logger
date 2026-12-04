@@ -1,0 +1,11 @@
+{
+  "name": "apcoding-logger-semantic-release",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Isolated Semantic Release dependencies for apcoding-logger CI",
+  "devDependencies": {
+    "@semantic-release/github": "^12.0.11",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "semantic-release": "^25.0.9"
+  }
+}

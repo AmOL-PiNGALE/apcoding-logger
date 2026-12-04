@@ -1,6 +1,9 @@
+import dev.detekt.gradle.extensions.FailOnSeverity
+
 plugins {
     alias(libs.plugins.android.library)
     `maven-publish`
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -38,6 +41,12 @@ android {
             withSourcesJar()
         }
     }
+}
+
+detekt {
+    buildUponDefaultConfig = false
+    failOnSeverity = FailOnSeverity.Error
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }
 
 dependencies {

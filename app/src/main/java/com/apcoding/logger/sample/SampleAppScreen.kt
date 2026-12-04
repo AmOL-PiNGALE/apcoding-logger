@@ -92,9 +92,12 @@ import com.apcoding.logger.sample.ui.components.shortCode
 import com.apcoding.logger.sample.ui.state.MainUiState
 import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
 import com.apcoding.logger.sample.ui.theme.TerminalAccent
+import com.apcoding.logger.sample.ui.theme.TerminalBorder
 import com.apcoding.logger.sample.ui.theme.TerminalContainer
 import com.apcoding.logger.sample.ui.theme.TerminalMuted
 import com.apcoding.logger.sample.ui.theme.TerminalSurface
+
+private const val LOG_LEVEL_GRID_COLUMNS = 3
 
 private data class LogButtonSpec(val level: LogLevel, val symbol: String, val label: String)
 
@@ -115,7 +118,7 @@ fun SampleAppScreen(
     onGenerateAllLogs: () -> Unit,
     onClearConsole: () -> Unit,
     onCopyConsole: () -> Unit,
-    onToggleLoggerEnabled: (Boolean) -> Unit,
+    onLoggerEnabledChange: (Boolean) -> Unit,
     onToggleFileLogging: (Boolean) -> Unit,
     onSelectLogFormat: (LogFormat) -> Unit,
     onNavigateToViewLogs: () -> Unit,
@@ -184,7 +187,7 @@ fun SampleAppScreen(
                                     },
                                     onClick = {
                                         menuExpanded = false
-                                        onToggleLoggerEnabled(!state.isLoggerEnabled)
+                                        onLoggerEnabledChange(!state.isLoggerEnabled)
                                     }
                                 )
                             }
@@ -318,7 +321,7 @@ private fun TestLoggingCard(onLogSample: (LogLevel) -> Unit, onGenerateAllLogs: 
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SampleLogButtonSpecs.chunked(3).forEach { rowSpecs ->
+            SampleLogButtonSpecs.chunked(LOG_LEVEL_GRID_COLUMNS).forEach { rowSpecs ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -438,7 +441,7 @@ private fun LiveConsoleCard(consoleLogs: List<ConsoleLogItem>, onCopyConsole: ()
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = TerminalContainer),
-        border = BorderStroke(1.dp, Color(0xFF313244)),
+        border = BorderStroke(1.dp, TerminalBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -474,7 +477,7 @@ private fun LiveConsoleCard(consoleLogs: List<ConsoleLogItem>, onCopyConsole: ()
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color(0xFF313244))
+                                .background(TerminalBorder)
                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -751,7 +754,7 @@ private fun SampleAppScreenPreview() {
             onGenerateAllLogs = {},
             onClearConsole = {},
             onCopyConsole = {},
-            onToggleLoggerEnabled = {},
+            onLoggerEnabledChange = {},
             onToggleFileLogging = {},
             onSelectLogFormat = {},
             onNavigateToViewLogs = {}

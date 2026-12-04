@@ -85,6 +85,7 @@ import com.apcoding.logger.sample.ui.components.parseLogContent
 import com.apcoding.logger.sample.ui.state.LogViewerState
 import com.apcoding.logger.sample.ui.state.MainUiState
 import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
+import com.apcoding.logger.sample.ui.theme.TerminalBorder
 import com.apcoding.logger.sample.ui.theme.TerminalContainer
 import com.apcoding.logger.sample.ui.theme.TerminalMuted
 import com.apcoding.logger.sample.ui.theme.TerminalSurface
@@ -575,7 +576,7 @@ private fun LogFileViewerCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = TerminalContainer,
-        border = BorderStroke(1.dp, Color(0xFF313244)),
+        border = BorderStroke(1.dp, TerminalBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(

@@ -355,7 +355,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val msg = "Error log triggered: Simulated network timeout exception."
                 val exception = Throwable("Simulated Timeout Exception")
                 APCodingLogger.e(tag, exception, msg)
-                consoleMessage = "$msg (Throwable: ${exception.message})"
+                val errorDetail = exception.message ?: exception.javaClass.simpleName
+                consoleMessage = "$msg (Throwable: $errorDetail)"
             }
 
             LogLevel.ASSERT -> {
@@ -389,23 +390,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private fun formatFileSize(bytes: Long): String = when {
-        bytes < 1024L -> "$bytes B"
+        bytes < BYTES_PER_KB -> "$bytes B"
 
-        bytes < 1024L * 1024L -> {
-            val kb = bytes / 1024.0
-            if (kb < 10.0) {
+        bytes < BYTES_PER_MB -> {
+            val kb = bytes.toDouble() / BYTES_PER_KB
+            if (kb < SINGLE_DIGIT_KB_THRESHOLD) {
                 String.format(Locale.getDefault(), "%.1f KB", kb)
             } else {
-                "${bytes / 1024L} KB"
+                "${bytes / BYTES_PER_KB} KB"
             }
         }
 
-        else -> String.format(Locale.getDefault(), "%.2f MB", bytes / (1024.0 * 1024.0))
+        else -> String.format(Locale.getDefault(), "%.2f MB", bytes.toDouble() / BYTES_PER_MB)
     }
 
     private companion object {
         const val SAMPLE_TAG = "SampleApp"
         const val MAX_CONSOLE_LOGS = 100
         const val MAX_PREVIEW_BYTES = 256 * 1024L
+        const val BYTES_PER_KB = 1024L
+        const val BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
+        const val SINGLE_DIGIT_KB_THRESHOLD = 10.0
     }
 }

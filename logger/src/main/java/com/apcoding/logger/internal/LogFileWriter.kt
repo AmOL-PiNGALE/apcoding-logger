@@ -69,6 +69,7 @@ internal class LogFileWriter(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
     fun write(formattedLine: String) {
         if (isShutdown) return
         try {
@@ -90,6 +91,7 @@ internal class LogFileWriter(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
     fun flush() {
         if (isShutdown) return
         try {
@@ -153,7 +155,8 @@ internal class LogFileWriter(
             fileIndex = resolveNextFileIndex(today, currentConfig)
         }
 
-        if (writer == null || currentFile == null || !currentFile!!.exists()) {
+        val activeFile = currentFile
+        if (writer == null || activeFile == null || !activeFile.exists()) {
             if (!logDir.exists()) {
                 logDir.mkdirs()
             }
@@ -215,16 +218,18 @@ internal class LogFileWriter(
 
         if (totalSize > currentConfig.maxFolderSizeBytes) {
             for (file in files) {
-                if (file == currentFile) continue
-                val fileSize = file.length()
-                if (file.delete()) {
-                    totalSize -= fileSize
+                if (file != currentFile) {
+                    val fileSize = file.length()
+                    if (file.delete()) {
+                        totalSize -= fileSize
+                    }
+                    if (totalSize <= currentConfig.maxFolderSizeBytes) break
                 }
-                if (totalSize <= currentConfig.maxFolderSizeBytes) break
             }
         }
     }
 
+    @Suppress("TooGenericExceptionCaught", "PrintStackTrace")
     private fun closeCurrentWriter() {
         try {
             writer?.flush()

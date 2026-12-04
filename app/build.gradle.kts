@@ -1,6 +1,9 @@
+import dev.detekt.gradle.extensions.FailOnSeverity
+
 plugins {
     alias(libs.plugins.android.application)
     id("org.jetbrains.kotlin.plugin.compose")
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -37,7 +40,17 @@ android {
     }
 }
 
+detekt {
+    buildUponDefaultConfig = false
+    failOnSeverity = FailOnSeverity.Error
+    config.setFrom(
+        rootProject.file("config/detekt/detekt.yml"),
+        rootProject.file("config/detekt/detekt-compose.yml")
+    )
+}
+
 dependencies {
+    detektPlugins(libs.detekt.compose)
     implementation(project(":logger"))
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.compose.bom))

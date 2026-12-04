@@ -49,6 +49,7 @@ import com.apcoding.logger.sample.ui.theme.APCodingLoggerTheme
 /**
  * Shared screen background with subtle bottom decorative wave matching the design mockup.
  */
+@Suppress("MagicNumber")
 @Composable
 fun SampleScreenBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backgroundColor = MaterialTheme.colorScheme.background

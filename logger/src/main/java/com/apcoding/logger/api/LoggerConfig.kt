@@ -25,13 +25,16 @@ data class LoggerConfig(
     val redactor: LogRedactor? = DefaultLogRedactor()
 )
 
+private const val DEFAULT_MAX_FILE_SIZE_BYTES = 5L * 1024L * 1024L // 5 MB
+private const val DEFAULT_MAX_FOLDER_SIZE_BYTES = 20L * 1024L * 1024L // 20 MB
+
 /**
  * Configuration options for sandbox file logging.
  */
 data class LogFileConfig(
     val directoryName: String = "apcoding_logs",
     val fileNamePrefix: String = "APCodingLogger",
-    val maxFileSizeBytes: Long = 5 * 1024 * 1024L, // 5 MB
-    val maxFolderSizeBytes: Long = 20 * 1024 * 1024L, // 20 MB
+    val maxFileSizeBytes: Long = DEFAULT_MAX_FILE_SIZE_BYTES,
+    val maxFolderSizeBytes: Long = DEFAULT_MAX_FOLDER_SIZE_BYTES,
     val format: LogFormat = LogFormat.TXT
 )
